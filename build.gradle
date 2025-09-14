@@ -1,0 +1,105 @@
+plugins {
+	id 'java-library'
+	id 'idea'
+	id 'com.google.osdetector' version '1.6.2'
+	// id 'io.freefair.lombok' version '3.8.4'
+	id 'maven-publish' 
+	id "io.freefair.lombok" version "5.1.1"
+	
+}
+
+group 'org.onedrive'
+version '0.10.1'
+
+compileJava {
+	sourceCompatibility = 1.8
+	targetCompatibility = 1.8
+}
+
+compileTestJava {
+	sourceCompatibility = 1.8
+	targetCompatibility = 1.8
+}
+
+repositories {
+	jcenter()
+}
+
+ext {
+	nettyVer = '4.1.38.Final'
+	jacksonVer = '2.10.0.pr1'
+}
+
+dependencies {
+	implementation "com.fasterxml.jackson.core:jackson-annotations:$jacksonVer"
+	implementation "com.fasterxml.jackson.core:jackson-core:$jacksonVer" 
+
+	api "io.netty:netty-buffer:$nettyVer"
+	api "io.netty:netty-codec:$nettyVer"
+	api "io.netty:netty-codec-http:$nettyVer"
+	api "io.netty:netty-common:$nettyVer"
+	api "io.netty:netty-handler:$nettyVer"
+	api "io.netty:netty-resolver:$nettyVer"
+	api "io.netty:netty-transport:$nettyVer"
+
+
+	if (osdetector.os == 'linux') {
+		implementation "io.netty:netty-transport-native-epoll:4.+:${osdetector.classifier}"
+	}
+	else if (osdetector.os == 'osx' || osdetector.os.endsWith('bsd')) {
+		implementation "io.netty:netty-transport-native-kqueue:4.+:${osdetector.classifier}"
+	}
+
+	api 'org.jetbrains:annotations:+'
+
+	testCompile "com.fasterxml.jackson.core:jackson-databind:$jacksonVer"
+	testCompile 'org.junit.jupiter:junit-jupiter-api:5.+'
+	testRuntime 'org.junit.jupiter:junit-jupiter-engine:5.+'
+
+	compileOnly 'org.jetbrains:annotations:20.0.0'
+	
+}
+
+test {
+	useJUnitPlatform()
+}
+
+javadoc {
+	if (JavaVersion.current() >= JavaVersion.VERSION_1_9) {
+		options.addBooleanOption('html5').setValue(true)
+	}
+}
+
+task sourcesJar(type: Jar) {
+	archiveClassifier = 'sources'
+	from sourceSets.main.allJava
+}
+
+task javadocJar(type: Jar) {
+	archiveClassifier = 'javadoc'
+	from javadoc.destinationDir
+}
+
+artifacts {
+	archives jar
+	archives sourcesJar
+	archives javadocJar
+}
+
+publishing {
+	publications {
+		myLibrary(MavenPublication) {
+			from components.java
+
+			artifact sourcesJar
+			artifact javadocJar
+		}
+	}
+
+	repositories {
+		maven {
+			name = 'myRepo'
+			url = "file://${buildDir}/repo"
+		}
+	}
+}
